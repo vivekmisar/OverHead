@@ -2,6 +2,8 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import aircraftRoutes from "./routes/aircraftRoutes.js";
+import { getStats } from "./controllers/aircraftController.js";
+import { HttpError } from "./errors/HttpError.js";
 import { UpstreamError } from "./errors/UpstreamError.js";
 
 const app = express();
@@ -31,6 +33,7 @@ app.get("/", (req, res) => {
 
 
 app.use("/api/aircraft", aircraftRoutes);
+app.get("/api/stats", getStats);
 
 // Handle unknown routes
 app.use((req, res) => {
@@ -41,6 +44,14 @@ app.use((req, res) => {
 
 // Handle unexpected server errors
 app.use((err, req, res, next) => {
+  // The client's request was the problem: tell them what to fix.
+  if (err instanceof HttpError) {
+    return res.status(err.status).json({
+      error: err.message,
+      details: err.details,
+    });
+  }
+
   // OpenSky failed: log the reason, but keep the details from the client.
   if (err instanceof UpstreamError) {
     console.error(`${err.name}: ${err.message}`);
