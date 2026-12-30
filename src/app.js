@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import aircraftRoutes from "./routes/aircraftRoutes.js";
+import { UpstreamError } from "./errors/UpstreamError.js";
 
 const app = express();
 
@@ -28,6 +30,8 @@ app.get("/", (req, res) => {
 })
 
 
+app.use("/api/aircraft", aircraftRoutes);
+
 // Handle unknown routes
 app.use((req, res) => {
   res.status(404).json({
@@ -37,6 +41,19 @@ app.use((req, res) => {
 
 // Handle unexpected server errors
 app.use((err, req, res, next) => {
+  // OpenSky failed: log the reason, but keep the details from the client.
+  if (err instanceof UpstreamError) {
+    console.error(`${err.name}: ${err.message}`);
+
+    if (err.retryAfterSeconds !== null) {
+      res.set("Retry-After", String(err.retryAfterSeconds));
+    }
+
+    return res.status(err.status).json({
+      error: "Live flight data is temporarily unavailable",
+    });
+  }
+
   console.error(err);
 
   res.status(500).json({
