@@ -1,10 +1,15 @@
-import { TRACKED_REGION } from "../config/region.js";
-import { getAircraftStates } from "../services/openskyService.js";
+import { UpstreamError } from "../errors/UpstreamError.js";
+import { getSnapshot } from "../services/aircraftStore.js";
 
-// Express 5 forwards rejected promises to the error handler,
-// so no try/catch is needed here.
-export async function listAircraft(req, res) {
-  const result = await getAircraftStates(TRACKED_REGION.bounds);
+// Reads from memory only: a client request never triggers an OpenSky call.
+export function listAircraft(req, res) {
+  const snapshot = getSnapshot();
 
-  res.json({ region: TRACKED_REGION.name, ...result });
+  if (!snapshot) {
+    throw new UpstreamError("No aircraft data has been loaded yet.", {
+      status: 503,
+    });
+  }
+
+  res.json(snapshot);
 }
