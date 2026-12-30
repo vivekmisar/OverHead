@@ -6,6 +6,7 @@ import { getStats } from "./controllers/aircraftController.js";
 import { HttpError } from "./errors/HttpError.js";
 import { UpstreamError } from "./errors/UpstreamError.js";
 import { apiLimiter } from "./middleware/rateLimits.js";
+import { getSnapshot } from "./services/aircraftStore.js";
 
 const app = express();
 
@@ -19,12 +20,20 @@ app.use(cors());
 // Parse incoming JSON request bodies
 app.use(express.json({ limit: "100kb" }));
 
-// Health-check endpoint
+// Health-check endpoint. Stays 200 when OpenSky is down, because restarting
+// our server wouldn't fix that; `data` shows whether updates are arriving.
 app.get("/api/health", (req, res) => {
+  const snapshot = getSnapshot();
+
   res.status(200).json({
     status: "ok",
     message: "Flight Tracker API is running",
     timestamp: new Date().toISOString(),
+    data: {
+      loaded: snapshot !== null,
+      ageSeconds: snapshot?.ageSeconds ?? null,
+      stale: snapshot?.stale ?? null,
+    },
   });
 });
 

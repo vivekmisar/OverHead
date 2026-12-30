@@ -34,6 +34,17 @@ describe("before any data has loaded", () => {
   }
 });
 
+it("is healthy but reports that no data has loaded", async () => {
+  const res = await get("/api/health");
+
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.data, {
+    loaded: false,
+    ageSeconds: null,
+    stale: null,
+  });
+});
+
 describe("with data", () => {
   before(async () => {
     openSky.states = () =>
@@ -53,6 +64,8 @@ describe("with data", () => {
 
     assert.equal(res.status, 200);
     assert.equal(res.body.status, "ok");
+    assert.equal(res.body.data.loaded, true);
+    assert.equal(res.body.data.stale, false);
   });
 
   it("lists and filters aircraft", async () => {
