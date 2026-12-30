@@ -2,7 +2,7 @@
 
 A flight-tracking application built on live aircraft data from the [OpenSky Network](https://opensky-network.org/). It currently tracks aircraft over India.
 
-> **Status:** in development. The backend API works; the React frontend has not been started yet.
+> **Status:** in development. The backend API is complete and tested; the React frontend has not been started yet.
 
 ## Features
 
@@ -12,6 +12,7 @@ A flight-tracking application built on live aircraft data from the [OpenSky Netw
 - Flight path of an individual aircraft
 - Statistics: totals, averages, highest, fastest and aircraft per country
 - Keeps serving the last known data if OpenSky goes down
+- Rate limits per client, to protect the daily OpenSky credits
 
 ## How it works
 
@@ -56,11 +57,19 @@ npm start      # normal start
 
 To check your OpenSky credentials on their own, run `node scripts/test_api.js`.
 
+## Tests
+
+```bash
+npm test
+```
+
+The tests use a fake OpenSky, so they need no credentials or network and spend no credits. They cover the endpoints, filters, polling, caching, rate limits and OpenSky failures.
+
 ## API
 
 | Endpoint | Description |
 |---|---|
-| `GET /api/health` | Server health check |
+| `GET /api/health` | Server health and data freshness |
 | `GET /api/aircraft` | All tracked aircraft, with optional filters |
 | `GET /api/aircraft/:icao24` | One aircraft |
 | `GET /api/aircraft/:icao24/track` | Flight path of one aircraft |
@@ -90,7 +99,15 @@ Responses include `ageSeconds`, the age of the data, and `stale`, which becomes 
 |---|---|
 | 400 | Invalid parameter; `details` names the field |
 | 404 | Unknown route, aircraft not tracked, or no flight path available |
+| 429 | Too many requests; `Retry-After` says how long to wait |
 | 502, 503 | OpenSky is unavailable, or no data has loaded yet |
+
+### Rate limits
+
+| Requests | Limit per client IP |
+|---|---|
+| All endpoints except `/api/health` | 100 per minute |
+| Flight paths | 30 per 15 minutes |
 
 ## Project structure
 
@@ -102,8 +119,10 @@ src/
   routes/          URL definitions
   controllers/     Request and response handling
   services/        OpenSky client, polling, caching, filters and stats
+  middleware/      Rate limits
   validation/      Request validation
   errors/          Error types
+tests/             Automated tests
 scripts/           Manual OpenSky check
 ```
 
@@ -115,10 +134,10 @@ OpenSky relies on volunteer-run receivers, so coverage varies by region. Callsig
 
 - [x] OpenSky integration, polling and caching
 - [x] Search, filters, statistics and flight paths
-- [ ] Rate limiting and automated tests
+- [x] Rate limiting and automated tests
 - [ ] React frontend with a live map
 - [ ] Deployment
 
 ## Tech stack
 
-Node.js, Express 5, Zod, Helmet
+Node.js, Express 5, Zod, Helmet, express-rate-limit, Supertest
