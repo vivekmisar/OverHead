@@ -76,9 +76,9 @@ function normalizeAircraft(state) {
   };
 }
 
-async function requestStates(accessToken, params) {
+async function sendRequest(path, params, accessToken) {
   try {
-    return await fetch(`${API_URL}/states/all?${params}`, {
+    return await fetch(`${API_URL}${path}?${params}`, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
@@ -91,28 +91,21 @@ async function requestStates(accessToken, params) {
   }
 }
 
-export async function getAircraftStates(bounds) {
-  // Require a bounding box to avoid accidental global requests.
-  const box = validateBounds(bounds);
-
-  const params = new URLSearchParams(
-    Object.entries(box).map(([key, value]) => [
-      key,
-      String(value),
-    ])
-  );
-
-  // Ask OpenSky to include the aircraft category.
-  params.set("extended", "1");
-
+// Shared by every OpenSky call: token, one retry, and error handling.
+async function requestOpenSky(path, params, { nullOn404 = false } = {}) {
   let token = await getAccessToken();
-  let response = await requestStates(token, params);
+  let response = await sendRequest(path, params, token);
 
   // If the token is rejected, refresh it and retry once.
   if (response.status === 401) {
     invalidateAccessToken(token);
     token = await getAccessToken();
-    response = await requestStates(token, params);
+    response = await sendRequest(path, params, token);
+  }
+
+  // For some endpoints 404 means "no data", not a failure.
+  if (response.status === 404 && nullOn404) {
+    return null;
   }
 
   // Out of credits: pass on how long OpenSky asked us to wait.
@@ -133,15 +126,30 @@ export async function getAircraftStates(bounds) {
     );
   }
 
-  let data;
-
   try {
-    data = await response.json();
+    return await response.json();
   } catch (cause) {
     throw new UpstreamError("OpenSky returned an unreadable response.", {
       cause,
     });
   }
+}
+
+export async function getAircraftStates(bounds) {
+  // Require a bounding box to avoid accidental global requests.
+  const box = validateBounds(bounds);
+
+  const params = new URLSearchParams(
+    Object.entries(box).map(([key, value]) => [
+      key,
+      String(value),
+    ])
+  );
+
+  // Ask OpenSky to include the aircraft category.
+  params.set("extended", "1");
+
+  const data = await requestOpenSky("/states/all", params);
 
   const rawStates = Array.isArray(data.states)
     ? data.states
@@ -157,5 +165,40 @@ export async function getAircraftStates(bounds) {
     count: aircraft.length,
     bounds: box,
     aircraft,
+  };
+}
+
+function normalizeWaypoint(point) {
+  return {
+    time: point[0] ?? null,
+    latitude: point[1] ?? null,
+    longitude: point[2] ?? null,
+    barometricAltitudeMeters: point[3] ?? null,
+    trueTrackDegrees: point[4] ?? null,
+    onGround: point[5] ?? null,
+  };
+}
+
+// Returns the current or latest flight path, or null if OpenSky has none.
+export async function getAircraftTrack(icao24) {
+  // time=0 asks for the live track.
+  const params = new URLSearchParams({ icao24, time: "0" });
+  const data = await requestOpenSky("/tracks/all", params, {
+    nullOn404: true,
+  });
+
+  // A waypoint without a position can't be drawn.
+  const path = (Array.isArray(data?.path) ? data.path : [])
+    .map(normalizeWaypoint)
+    .filter((p) => p.latitude !== null && p.longitude !== null);
+
+  if (path.length === 0) return null;
+
+  return {
+    icao24,
+    callsign: data.callsign?.trim() || null,
+    startTime: data.startTime ?? null,
+    endTime: data.endTime ?? null,
+    path,
   };
 }
