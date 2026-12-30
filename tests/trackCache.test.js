@@ -46,3 +46,23 @@ it("does not cache failures", async () => {
   openSky.track = working;
   assert.equal((await getCachedTrack("80aaaa")).path.length, 1);
 });
+
+it("stops asking OpenSky while out of credits, but serves cached paths", async () => {
+  await getCachedTrack("80aaaa");
+
+  openSky.track = () =>
+    reply("", 429, { "X-Rate-Limit-Retry-After-Seconds": "60" });
+  await assert.rejects(getCachedTrack("80bbbb"), { retryAfterSeconds: 60 });
+
+  openSky.track = working;
+  mock.timers.tick(59_000);
+  await assert.rejects(getCachedTrack("80bbbb"), {
+    status: 503,
+    retryAfterSeconds: 1,
+  });
+  assert.equal(openSky.calls.track, 2);
+  assert.equal((await getCachedTrack("80aaaa")).path.length, 1);
+
+  mock.timers.tick(1_000);
+  assert.equal((await getCachedTrack("80bbbb")).path.length, 1);
+});
