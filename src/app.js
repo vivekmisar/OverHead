@@ -5,6 +5,7 @@ import aircraftRoutes from "./routes/aircraftRoutes.js";
 import { getStats } from "./controllers/aircraftController.js";
 import { HttpError } from "./errors/HttpError.js";
 import { UpstreamError } from "./errors/UpstreamError.js";
+import { apiLimiter } from "./middleware/rateLimits.js";
 
 const app = express();
 
@@ -31,6 +32,9 @@ app.get("/", (req, res) => {
   res.send("Ts is working !!")
 })
 
+
+// Placed after the health check, so monitoring is never blocked.
+app.use("/api", apiLimiter);
 
 app.use("/api/aircraft", aircraftRoutes);
 app.get("/api/stats", getStats);
