@@ -131,6 +131,17 @@ describe("with data", () => {
     assert.equal(res.body.error, "Route not found");
   });
 
+  it("treats malformed requests as the client's mistake", async () => {
+    assert.equal((await get("/api/aircraft/%E0")).status, 400);
+
+    const res = await request(app)
+      .post("/api/aircraft")
+      .set("Content-Type", "application/json")
+      .send("{broken");
+    assert.equal(res.status, 400);
+    assert.equal(res.body.error, "Invalid request");
+  });
+
   it("serves every request from a single poll", () => {
     assert.equal(openSky.calls.states, 1);
   });

@@ -56,6 +56,11 @@ app.use((err, req, res, next) => {
     });
   }
 
+  // Express itself rejected the request, e.g. broken JSON or a bad URL.
+  if (err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ error: "Invalid request" });
+  }
+
   // OpenSky failed: log the reason, but keep the details from the client.
   if (err instanceof UpstreamError) {
     console.error(`${err.name}: ${err.message}`);
