@@ -1,3 +1,4 @@
+import { UpstreamError } from "../errors/UpstreamError.js";
 
 const TOKEN_URL =
   "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token";
@@ -24,8 +25,6 @@ async function requestNewToken() {
 
   let response;
 
-  //Try block to fetch the 
-
   try {
     response = await fetch(TOKEN_URL, {
       method: "POST",
@@ -39,9 +38,10 @@ async function requestNewToken() {
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-  } catch {
-    throw new Error(
-      "Could not reach OpenSky authentication service. Check your connection."
+  } catch (cause) {
+    throw new UpstreamError(
+      "Could not reach OpenSky authentication service. Check your connection.",
+      { cause }
     );
   }
 
@@ -50,13 +50,13 @@ async function requestNewToken() {
   try {
     data = await response.json();
   } catch {
-    throw new Error(
+    throw new UpstreamError(
       `OpenSky returned an invalid token response (HTTP ${response.status}).`
     );
   }
 
   if (!response.ok || typeof data.access_token !== "string") {
-    throw new Error(
+    throw new UpstreamError(
       `OpenSky authentication failed (HTTP ${response.status}). ` +
       "Check your API client credentials and account access."
     );

@@ -3,6 +3,7 @@ import {
   getAccessToken,
   invalidateAccessToken,
 } from "./openskyAuth.js";
+import { UpstreamError } from "../errors/UpstreamError.js";
 
 const API_URL = "https://opensky-network.org/api";
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -76,12 +77,18 @@ function normalizeAircraft(state) {
 }
 
 async function requestStates(accessToken, params) {
-  return fetch(`${API_URL}/states/all?${params}`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
+  try {
+    return await fetch(`${API_URL}/states/all?${params}`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (cause) {
+    throw new UpstreamError("Could not reach OpenSky, or it timed out.", {
+      cause,
+    });
+  }
 }
 
 export async function getAircraftStates(bounds) {
@@ -95,6 +102,9 @@ export async function getAircraftStates(bounds) {
     ])
   );
 
+  // Ask OpenSky to include the aircraft category.
+  params.set("extended", "1");
+
   let token = await getAccessToken();
   let response = await requestStates(token, params);
 
@@ -105,13 +115,33 @@ export async function getAircraftStates(bounds) {
     response = await requestStates(token, params);
   }
 
+  // Out of credits: pass on how long OpenSky asked us to wait.
+  if (response.status === 429) {
+    const seconds = Number(
+      response.headers.get("X-Rate-Limit-Retry-After-Seconds")
+    );
+
+    throw new UpstreamError("OpenSky rate limit reached.", {
+      status: 503,
+      retryAfterSeconds: seconds > 0 ? Math.ceil(seconds) : null,
+    });
+  }
+
   if (!response.ok) {
-    throw new Error(
+    throw new UpstreamError(
       `OpenSky request failed with HTTP ${response.status}.`
     );
   }
 
-  const data = await response.json();
+  let data;
+
+  try {
+    data = await response.json();
+  } catch (cause) {
+    throw new UpstreamError("OpenSky returned an unreadable response.", {
+      cause,
+    });
+  }
 
   const rawStates = Array.isArray(data.states)
     ? data.states
