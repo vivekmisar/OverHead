@@ -4,6 +4,7 @@ const DIRECTIONS = [
   "South", "South-west", "West", "North-west",
 ];
 
+export const count = (value) => number.format(value);
 export const metres = (value) => `${number.format(value)} m`;
 export const feet = (value) =>
   `${number.format(Math.round((value * 3.28084) / 100) * 100)} ft`;

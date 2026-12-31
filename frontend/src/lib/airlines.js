@@ -32,6 +32,21 @@ const AIRLINES = {
   THY: "Turkish Airlines", TRA: "Transavia", UAE: "Emirates",
   UAL: "United Airlines", UPS: "UPS Airlines", VIR: "Virgin Atlantic",
   VLG: "Vueling", VOI: "Volaris", WJA: "WestJet", WZZ: "Wizz Air",
+  ABY: "Air Arabia", AEA: "Air Europa", AFL: "Aeroflot",
+  AIQ: "Thai AirAsia", AKJ: "Akasa Air", ANE: "Air Nostrum",
+  APJ: "Peach", ARG: "Aerolíneas Argentinas", ASL: "Air Serbia",
+  AXM: "AirAsia", BTI: "airBaltic", CEB: "Cebu Pacific",
+  CFG: "Condor", CHH: "Hainan Airlines", CMP: "Copa Airlines",
+  CRK: "Hong Kong Airlines", CSZ: "Shenzhen Airlines", CXA: "Xiamen Airlines",
+  DAH: "Air Algérie", EFW: "BA Euroflyer", HKE: "HK Express",
+  HOP: "Air France Hop", ITY: "ITA Airways", JJA: "Jeju Air",
+  KLC: "KLM Cityhopper", NOZ: "Norwegian", NSZ: "Norwegian Air Sweden",
+  OCN: "Discover Airlines", QLK: "QantasLink", SEH: "Sky Express",
+  SKY: "Skymark Airlines", SXS: "SunExpress", TGW: "Scoot",
+  TKJ: "AJet", TLM: "Thai Lion Air", TOM: "TUI Airways",
+  TVF: "Transavia France", TVJ: "Thai VietJet Air", VIV: "Viva",
+  VJC: "VietJet Air", VOE: "Volotea", VOZ: "Virgin Australia",
+  WMT: "Wizz Air Malta", WUK: "Wizz Air UK",
 };
 
 export function airlineName(callsign) {
