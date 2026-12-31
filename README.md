@@ -1,12 +1,14 @@
-# Overhead
+# Overhead: the world's flights, live on a globe
 
-Every aircraft OpenSky can hear, on one globe.
+[![Overhead in use: spinning the globe, zooming in on a Thai Airways flight, following its path and zooming back out](docs/demo.webp)](docs/demo.mp4)
+
+<sub>Real flights, recorded on 1 January 2027. Click for the sharper version.</sub>
 
 Overhead is a live flight tracker. It takes positions from the [OpenSky Network](https://opensky-network.org/), usually several thousand aircraft at a time, and draws them on a 3D globe you can spin, search and filter. Pick a plane and it shows you where it's been.
 
-![A selected Emirates flight on the globe, with its path from the Gulf and a panel showing altitude, speed and heading](docs/overhead.jpg)
+Go from the whole planet down to a single plane crossing the screen, at its real speed.
 
-> Runs locally for now. A public version is next on the list.
+> Runs on your own machine for now. [Setup](#run-it-yourself) takes a few minutes.
 
 ## What it does
 
@@ -56,8 +58,8 @@ If OpenSky goes quiet, Overhead keeps serving the last known positions and says 
 You'll need Node.js 22 and a free OpenSky account with an API client, which you can create on your OpenSky account page.
 
 ```bash
-git clone https://github.com/vivekmisar/Boeing.git
-cd Boeing
+git clone https://github.com/vivekmisar/OverHead.git
+cd OverHead
 npm install
 npm install --prefix frontend
 ```
@@ -165,3 +167,7 @@ Flight data comes from [The OpenSky Network](https://opensky-network.org), under
 > Matthias Schäfer, Martin Strohmeier, Vincent Lenders, Ivan Martinovic and Matthias Wilhelm. "Bringing Up OpenSky: A Large-scale ADS-B Sensor Network for Research". In *Proceedings of the 13th IEEE/ACM International Symposium on Information Processing in Sensor Networks (IPSN)*, pages 83-94, April 2014.
 
 Coastlines come from [Natural Earth](https://www.naturalearthdata.com/).
+
+## License
+
+The code is available under the [MIT License](LICENSE). It doesn't cover the flight data, which stays under OpenSky's terms.
