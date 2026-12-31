@@ -45,15 +45,16 @@ it("places the sun by season and time of day", () => {
   close(sunDirection(new Date("2026-03-20T06:30:00Z")), toVector(0, 82.5), 0.06);
 });
 
-const row = (lon, speed, track, age = 0) => ["80aaaa", "AIC1", lon, 0, 6000, speed, track, age];
-const update = (rows, receivedAt) => ({ rows, ageSeconds: 0, receivedAt });
+const plane = (longitude, track, seenAt) => [
+  { icao24: "80aaaa", longitude, latitude: 0, speed: 250, track, seenAt },
+];
 
 it("eases a plane from its guessed position to its real one", () => {
-  const first = buildPlanes(update([row(0, 250, 90)], 0), null, 0);
+  const first = buildPlanes(plane(0, 90, 0), null, 0);
   assert.deepEqual(first.get("80aaaa").correction, [0, 0, 0]);
 
   // It was guessed to have flown 25 km east, but hasn't moved.
-  const second = buildPlanes(update([row(0, 250, 90)], 100), first, 100);
+  const second = buildPlanes(plane(0, 90, 100), first, 100);
   close(
     second.get("80aaaa").correction,
     [0, 0, -(250 * 100) / EARTH_RADIUS_METERS],
@@ -62,8 +63,8 @@ it("eases a plane from its guessed position to its real one", () => {
 });
 
 it("doesn't slide planes across the world or move ones without a direction", () => {
-  const first = buildPlanes(update([row(0, 250, 90)], 0), null, 0);
-  const second = buildPlanes(update([row(90, 250, null)], 10), first, 10);
+  const first = buildPlanes(plane(0, 90, 0), null, 0);
+  const second = buildPlanes(plane(90, null, 10), first, 10);
 
   assert.deepEqual(second.get("80aaaa").correction, [0, 0, 0]);
   assert.equal(second.get("80aaaa").angularSpeed, 0);

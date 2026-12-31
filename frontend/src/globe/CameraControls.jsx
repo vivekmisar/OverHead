@@ -1,8 +1,9 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { clockSeconds } from "../lib/clock.js";
 import { interpolate, toVector } from "../lib/geo.js";
-import { clockSeconds, positionAt } from "./planeData.js";
+import { positionAt } from "./planeData.js";
 
 const START = toVector(24, 40); // Europe, Africa and Asia in view
 const CLOSEST = 1.25;

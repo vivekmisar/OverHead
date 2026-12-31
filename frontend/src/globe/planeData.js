@@ -11,33 +11,24 @@ export const MAX_GLIDE_SECONDS = 900;
 // A bigger jump than this (about 300 km) isn't worth smoothing over.
 const MAX_CORRECTION = 0.05;
 
-const startedAt = Date.now();
-
-// Seconds since the page loaded. Small numbers keep full precision on the GPU.
-export function clockSeconds() {
-  return (Date.now() - startedAt) / 1000;
-}
-
 export function positionAt(plane, now) {
   const elapsed = Math.min(Math.max(now - plane.seenAt, 0), MAX_GLIDE_SECONDS);
   return moveAlong(plane.start, plane.heading, plane.angularSpeed * elapsed);
 }
 
-// Turns API rows into planes. `previous` is the last result, used to work out
+// Turns aircraft into planes the globe can draw. `previous` is the last result, used to work out
 // how far each plane's guessed position was from its real one, so it can ease
 // over instead of jumping.
-export function buildPlanes({ rows, ageSeconds, receivedAt }, previous, now) {
+export function buildPlanes(aircraft, previous, now) {
   const planes = new Map();
 
-  for (const row of rows) {
-    const [icao24, , longitude, latitude, , speed, track, age] = row;
-
+  for (const { icao24, longitude, latitude, speed, track, seenAt } of aircraft) {
     const plane = {
       start: toVector(latitude, longitude),
       heading: toHeading(latitude, longitude, track ?? 0),
       // Without a known direction, stay put rather than drift north.
       angularSpeed: track === null ? 0 : (speed ?? 0) / EARTH_RADIUS_METERS,
-      seenAt: receivedAt - ageSeconds - age,
+      seenAt,
       correction: [0, 0, 0],
     };
 

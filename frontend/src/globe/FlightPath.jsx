@@ -3,9 +3,10 @@ import { useEffect, useMemo, useRef } from "react";
 import { Line2 } from "three/addons/lines/Line2.js";
 import { LineGeometry } from "three/addons/lines/LineGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
+import { clockSeconds } from "../lib/clock.js";
 import { curvePath, toVector } from "../lib/geo.js";
 import { COLORS } from "./colors.js";
-import { clockSeconds, positionAt } from "./planeData.js";
+import { positionAt } from "./planeData.js";
 
 const DRAW_SECONDS = 1.2;
 const ALTITUDE = 1.003; // above the land, below the planes

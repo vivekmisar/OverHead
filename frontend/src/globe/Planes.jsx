@@ -9,7 +9,8 @@ import {
   ShapeGeometry,
 } from "three";
 import { COLORS } from "./colors.js";
-import { buildPlanes, clockSeconds, MAX_GLIDE_SECONDS } from "./planeData.js";
+import { clockSeconds } from "../lib/clock.js";
+import { buildPlanes, MAX_GLIDE_SECONDS } from "./planeData.js";
 
 const CORRECTION_SECONDS = 2.5;
 
@@ -109,7 +110,7 @@ function createGeometry(shape, planes) {
 }
 
 // `planes` is a ref shared with the camera, flight path and click handling.
-export function Planes({ data, planes, selectedId }) {
+export function Planes({ aircraft, planes, selectedId }) {
   const invalidate = useThree((state) => state.invalidate);
   const mesh = useRef(null);
   const updatedAt = useRef(0);
@@ -117,10 +118,10 @@ export function Planes({ data, planes, selectedId }) {
   const material = useMemo(createMaterial, []);
 
   useEffect(() => {
-    if (!data) return undefined;
+    if (!aircraft) return undefined;
 
     const now = clockSeconds();
-    planes.current = buildPlanes(data, planes.current, now);
+    planes.current = buildPlanes(aircraft, planes.current, now);
     updatedAt.current = now;
 
     const geometry = createGeometry(shape, planes.current);
@@ -130,7 +131,7 @@ export function Planes({ data, planes, selectedId }) {
 
     // Free the old GPU memory once newer data replaces this.
     return () => geometry.dispose();
-  }, [data, planes, shape, invalidate]);
+  }, [aircraft, planes, shape, invalidate]);
 
   // Runs after new data too, because a plane's place in the list changes.
   useEffect(() => {
@@ -139,7 +140,7 @@ export function Planes({ data, planes, selectedId }) {
     material.uniforms.uSelected.value = index;
     material.uniforms.uOpacity.value = index >= 0 ? 0.45 : 1;
     invalidate();
-  }, [data, selectedId, planes, material, invalidate]);
+  }, [aircraft, selectedId, planes, material, invalidate]);
 
   useFrame(({ camera, size }) => {
     const now = clockSeconds();

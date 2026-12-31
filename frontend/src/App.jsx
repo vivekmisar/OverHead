@@ -1,11 +1,15 @@
 import { Component, lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { DetailsPanel } from "./components/DetailsPanel.jsx";
+import { ExploreButton } from "./components/ExploreButton.jsx";
+import { ExplorePanel } from "./components/ExplorePanel.jsx";
 import { LiveStatus } from "./components/LiveStatus.jsx";
+import { SearchBox } from "./components/SearchBox.jsx";
 import { ThemeButton } from "./components/ThemeButton.jsx";
 import { useAircraft } from "./hooks/useAircraft.js";
 import { useSelectedAircraft } from "./hooks/useSelectedAircraft.js";
 import { useTheme } from "./hooks/useTheme.js";
 import { useViewport } from "./hooks/useViewport.js";
+import { countFilters, filterAircraft, NO_FILTERS } from "./lib/aircraft.js";
 
 // The 3D code is the largest download, so the page appears without it first.
 const Globe = lazy(() => import("./globe/Globe.jsx"));
@@ -30,7 +34,9 @@ class GlobeBoundary extends Component {
   }
 }
 
-// How much of the page the details panel covers. Matches index.css.
+const NONE = [];
+
+// How much of the page a side panel covers. Matches index.css.
 const PANEL_WIDTH = 376;
 const SHEET_HEIGHT = 0.46;
 
@@ -41,8 +47,27 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(null);
   const { aircraft, details, path, lost } = useSelectedAircraft(selectedId, data);
 
-  const open = selectedId !== null;
-  const close = useCallback(() => setSelectedId(null), []);
+  const [exploring, setExploring] = useState(false);
+  const [filters, setFilters] = useState(NO_FILTERS);
+
+  // An aircraft's details cover the explore panel, which returns afterwards.
+  const showDetails = selectedId !== null;
+  const showExplore = exploring && !showDetails;
+  const open = showDetails || showExplore;
+  const closeDetails = useCallback(() => setSelectedId(null), []);
+  const closeExplore = useCallback(() => setExploring(false), []);
+
+  const all = data?.aircraft ?? NONE;
+  const matching = useMemo(() => filterAircraft(all, filters), [all, filters]);
+
+  // Always draw the selected aircraft, even if the filters leave it out.
+  const visible = useMemo(() => {
+    if (!data) return null;
+    if (!selectedId || matching.some((a) => a.icao24 === selectedId)) return matching;
+    const selected = all.find((a) => a.icao24 === selectedId);
+    return selected ? [...matching, selected] : matching;
+  }, [data, all, matching, selectedId]);
+
   const inset = useMemo(
     () => ({
       left: open && wide ? PANEL_WIDTH : 0,
@@ -57,7 +82,7 @@ export default function App() {
         <GlobeBoundary>
           <Suspense fallback={null}>
             <Globe
-              data={data}
+              aircraft={visible}
               selectedId={selectedId}
               path={path?.status === "ready" ? path.points : null}
               inset={inset}
@@ -69,8 +94,22 @@ export default function App() {
 
       {/* Lets drags pass through to the globe; buttons turn clicks back on. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-5 sm:p-8">
-        <header className="flex items-center justify-between">
-          <h1 className="-mx-3 rounded-full bg-paper/95 px-3 py-1.5 text-xl font-semibold tracking-tight">Overhead</h1>
+        <header className="flex flex-wrap items-center gap-3">
+          <h1 className="mr-auto -ml-3 rounded-full bg-paper/95 px-3 py-1.5 text-xl font-semibold tracking-tight">Overhead</h1>
+          {/* On phones an open panel leaves no room for the search box. */}
+          {(wide || !open) && (
+            <div className="order-last basis-full sm:order-none sm:basis-72">
+              <SearchBox aircraft={all} onSelect={setSelectedId} />
+            </div>
+          )}
+          <ExploreButton
+            open={showExplore}
+            filterCount={countFilters(filters)}
+            onClick={() => {
+              setSelectedId(null);
+              setExploring(!showExplore);
+            }}
+          />
           <ThemeButton theme={theme} onToggle={toggleTheme} />
         </header>
 
@@ -78,17 +117,31 @@ export default function App() {
           inert={open}
           className={`flex transition-opacity duration-300 ${open ? "opacity-0" : ""}`}
         >
-          <LiveStatus data={data} failed={failed} />
+          <LiveStatus
+            data={data}
+            failed={failed}
+            matching={matching.length}
+            filtered={countFilters(filters) > 0}
+          />
         </footer>
       </div>
 
+      <ExplorePanel
+        open={showExplore}
+        all={all}
+        matching={matching}
+        filters={filters}
+        onFilter={setFilters}
+        onSelect={setSelectedId}
+        onClose={closeExplore}
+      />
       <DetailsPanel
-        open={open}
+        open={showDetails}
         aircraft={aircraft}
         details={details}
         path={path}
         lost={lost}
-        onClose={close}
+        onClose={closeDetails}
       />
     </main>
   );

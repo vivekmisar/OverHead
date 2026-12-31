@@ -1,7 +1,7 @@
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import { pickPlane } from "./pickPlane.js";
-import { clockSeconds } from "./planeData.js";
+import { clockSeconds } from "../lib/clock.js";
 
 // Fingers are less precise than a mouse.
 const MOUSE_RADIUS = 12;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { clockSeconds } from "../globe/planeData.js";
+import { clockSeconds } from "../lib/clock.js";
+import { count } from "../lib/format.js";
 
 function describeAge(seconds) {
   if (seconds < 60) return `${Math.round(seconds)} seconds ago`;
@@ -7,7 +8,7 @@ function describeAge(seconds) {
   return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
 }
 
-export function LiveStatus({ data, failed }) {
+export function LiveStatus({ data, failed, matching, filtered }) {
   const [now, setNow] = useState(clockSeconds);
 
   useEffect(() => {
@@ -30,9 +31,13 @@ export function LiveStatus({ data, failed }) {
   return (
     <div className="-m-3 rounded-2xl bg-paper/95 p-3">
       <p className="text-4xl font-medium tracking-tight tabular-nums sm:text-5xl">
-        {data.count.toLocaleString("en")}
+        {count(matching)}
       </p>
-      <p className="mt-1">aircraft in the air</p>
+      <p className="mt-1">
+        {filtered
+          ? `of ${count(data.aircraft.length)} aircraft match your filters`
+          : "aircraft in the air"}
+      </p>
       <p className="mt-1 text-sm text-muted tabular-nums">
         {failed || data.stale ? "Updates delayed, last one" : "Updated"}{" "}
         {describeAge(age)}

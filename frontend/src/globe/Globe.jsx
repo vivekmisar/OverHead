@@ -24,7 +24,7 @@ function PlaneTicker() {
   return null;
 }
 
-export default function Globe({ data, selectedId, path, inset, onSelect }) {
+export default function Globe({ aircraft, selectedId, path, inset, onSelect }) {
   // Every plane by ICAO24 code. Kept in a ref because the scene reads it many
   // times a second. Planes fills it in, so Planes must come first below.
   const planes = useRef(null);
@@ -41,7 +41,7 @@ export default function Globe({ data, selectedId, path, inset, onSelect }) {
       style={{ touchAction: "none" }}
     >
       <Earth />
-      <Planes data={data} planes={planes} selectedId={selectedId} />
+      <Planes aircraft={aircraft} planes={planes} selectedId={selectedId} />
       <FlightPath path={path} planes={planes} selectedId={selectedId} />
       <CameraControls planes={planes} selectedId={selectedId} inset={inset} />
       <PlanePicker planes={planes} onSelect={onSelect} />

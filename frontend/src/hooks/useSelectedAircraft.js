@@ -3,20 +3,6 @@ import { useEffect, useState } from "react";
 // A path that ended long ago belongs to an earlier flight.
 const MAX_PATH_GAP_SECONDS = 30 * 60;
 
-function findAircraft(data, icao24) {
-  const row = data?.rows.find((r) => r[0] === icao24);
-  if (!row) return null;
-
-  return {
-    icao24,
-    callsign: row[1],
-    altitude: row[4],
-    speed: row[5],
-    track: row[6],
-    seenAt: data.receivedAt - data.ageSeconds - row[7],
-  };
-}
-
 async function getJson(url, signal) {
   const response = await fetch(url, { signal });
   if (response.ok) return response.json();
@@ -35,7 +21,8 @@ export function useSelectedAircraft(selectedId, data) {
   const [details, setDetails] = useState(null);
   const [path, setPath] = useState(null);
 
-  const current = selectedId ? findAircraft(data, selectedId) : null;
+  const current =
+    (selectedId && data?.aircraft.find((a) => a.icao24 === selectedId)) || null;
   if (current && (aircraft?.icao24 !== selectedId || aircraft.seenAt !== current.seenAt)) {
     setAircraft(current);
   }

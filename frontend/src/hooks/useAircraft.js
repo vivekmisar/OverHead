@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { clockSeconds } from "../globe/planeData.js";
+import { readAircraft } from "../lib/aircraft.js";
+import { clockSeconds } from "../lib/clock.js";
 
 const RETRY_SECONDS = 10;
 
@@ -33,7 +34,13 @@ export function useAircraft() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const body = await response.json();
-        setData({ ...body, receivedAt: clockSeconds() });
+        const receivedAt = clockSeconds();
+        setData({
+          aircraft: readAircraft(body, receivedAt),
+          ageSeconds: body.ageSeconds,
+          stale: body.stale,
+          receivedAt,
+        });
         setFailed(false);
         wait = body.nextUpdateSeconds;
       } catch {

@@ -5,7 +5,14 @@ import { pickPlane } from "./pickPlane.js";
 import { buildPlanes } from "./planeData.js";
 
 const size = { width: 800, height: 800 };
-const row = (icao24, lat, lon) => [icao24, null, lon, lat, 10000, 0, 0, 0];
+const at = (icao24, longitude) => ({
+  icao24,
+  longitude,
+  latitude: 0,
+  speed: 0,
+  track: 0,
+  seenAt: 0,
+});
 
 // Looks straight at latitude 0, longitude 0.
 const camera = new PerspectiveCamera(32, 1, 0.01, 20);
@@ -14,11 +21,7 @@ camera.lookAt(0, 0, 0);
 camera.updateMatrixWorld();
 
 const planes = buildPlanes(
-  {
-    rows: [row("middle", 0, 0), row("east", 0, 20), row("behind", 0, 180)],
-    ageSeconds: 0,
-    receivedAt: 0,
-  },
+  [at("middle", 0), at("east", 20), at("behind", 180)],
   null,
   0
 );
