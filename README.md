@@ -2,11 +2,12 @@
 
 A flight-tracking application built on live aircraft data from the [OpenSky Network](https://opensky-network.org/). It shows thousands of aircraft worldwide on an interactive globe.
 
-> **Status:** in development. The backend API and the live globe work; selecting aircraft, search and filters on the page come next.
+> **Status:** in development. The backend API and the live globe work; search, filters and statistics on the page come next.
 
 ## Features
 
 - Interactive 3D globe with live aircraft
+- Click an aircraft to see its details and the path it has flown
 - Real day and night shading, and light and dark themes
 - Live aircraft positions, refreshed every 90 seconds
 
@@ -152,7 +153,7 @@ scripts/           Manual OpenSky check
 
 ## Data limitations
 
-OpenSky relies on volunteer-run receivers, so coverage varies by region. Callsign, altitude and other fields can be missing, and are returned as `null`.
+OpenSky relies on volunteer-run receivers, so coverage varies by region. It doesn't provide routes, schedules or aircraft models. Airline names are worked out from callsigns, for larger airlines only. Callsign, altitude and other fields can be missing, and are returned as `null`.
 
 ## Roadmap
 
@@ -160,7 +161,8 @@ OpenSky relies on volunteer-run receivers, so coverage varies by region. Callsig
 - [x] Search, filters, statistics and flight paths
 - [x] Rate limiting and automated tests
 - [x] Live globe
-- [ ] Aircraft details, search and filters on the page
+- [x] Aircraft details and flight paths on the page
+- [ ] Search, filters and statistics on the page
 - [ ] Deployment
 
 ## Tech stack
