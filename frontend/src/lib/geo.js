@@ -38,6 +38,45 @@ export function moveAlong(position, heading, angle) {
   return position.map((p, i) => p * c + heading[i] * s);
 }
 
+function angleBetween(a, b) {
+  const dot = a.reduce((sum, value, i) => sum + value * b[i], 0);
+  return Math.acos(Math.min(Math.max(dot, -1), 1));
+}
+
+// A point part of the way (0 to 1) along the shortest route from a to b.
+export function interpolate(a, b, amount) {
+  const angle = angleBetween(a, b);
+  const sin = Math.sin(angle);
+  if (sin < 1e-6) return b;
+
+  const fromA = Math.sin((1 - amount) * angle) / sin;
+  const fromB = Math.sin(amount * angle) / sin;
+  return a.map((value, i) => value * fromA + b[i] * fromB);
+}
+
+// Adds points between distant waypoints, so the line follows the curve of
+// the globe instead of cutting through it.
+export function curvePath(points, maxAngle = 0.02) {
+  const curve = [points[0]];
+
+  for (let i = 1; i < points.length; i += 1) {
+    const steps = Math.ceil(angleBetween(points[i - 1], points[i]) / maxAngle);
+    for (let step = 1; step <= steps; step += 1) {
+      curve.push(interpolate(points[i - 1], points[i], step / steps));
+    }
+  }
+
+  return curve;
+}
+
+export function pathLengthMeters(points) {
+  let angle = 0;
+  for (let i = 1; i < points.length; i += 1) {
+    angle += angleBetween(points[i - 1], points[i]);
+  }
+  return angle * EARTH_RADIUS_METERS;
+}
+
 // Points from the Earth to the sun. Accurate to about a degree, which is
 // plenty for drawing day and night.
 export function sunDirection(date) {

@@ -18,7 +18,7 @@ export function clockSeconds() {
   return (Date.now() - startedAt) / 1000;
 }
 
-function positionAt(plane, now) {
+export function positionAt(plane, now) {
   const elapsed = Math.min(Math.max(now - plane.seenAt, 0), MAX_GLIDE_SECONDS);
   return moveAlong(plane.start, plane.heading, plane.angularSpeed * elapsed);
 }

@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import { buildPlanes } from "../globe/planeData.js";
-import { EARTH_RADIUS_METERS, moveAlong, sunDirection, toHeading, toVector } from "./geo.js";
+import {
+  curvePath,
+  EARTH_RADIUS_METERS,
+  moveAlong,
+  pathLengthMeters,
+  sunDirection,
+  toHeading,
+  toVector,
+} from "./geo.js";
 
 function close(actual, expected, tolerance = 1e-9) {
   actual.forEach((value, i) =>
@@ -59,4 +67,23 @@ it("doesn't slide planes across the world or move ones without a direction", () 
 
   assert.deepEqual(second.get("80aaaa").correction, [0, 0, 0]);
   assert.equal(second.get("80aaaa").angularSpeed, 0);
+});
+
+it("curves paths along the globe instead of through it", () => {
+  const points = [toVector(0, 0), toVector(0, 90)];
+  const curve = curvePath(points);
+
+  assert.ok(curve.length > 70);
+  curve.forEach((p) => assert.ok(Math.abs(Math.hypot(...p) - 1) < 1e-9));
+  close(curve.at(-1), points[1]);
+  close(curve[Math.round((curve.length - 1) / 2)], toVector(0, 45), 0.02);
+});
+
+it("measures distance and copes with repeated points", () => {
+  const delhi = toVector(28.56, 77.1);
+  const mumbai = toVector(19.09, 72.87);
+
+  const km = pathLengthMeters([delhi, delhi, mumbai]) / 1000;
+  assert.ok(km > 1120 && km < 1160, `${km} km`);
+  assert.ok(curvePath([delhi, delhi, mumbai]).flat().every(Number.isFinite));
 });
