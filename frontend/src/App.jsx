@@ -1,5 +1,4 @@
 import { Component, lazy, Suspense } from "react";
-import { AltitudeKey } from "./components/AltitudeKey.jsx";
 import { LiveStatus } from "./components/LiveStatus.jsx";
 import { ThemeButton } from "./components/ThemeButton.jsx";
 import { useAircraft } from "./hooks/useAircraft.js";
@@ -37,7 +36,7 @@ export default function App() {
       <div className="absolute inset-0">
         <GlobeBoundary>
           <Suspense fallback={null}>
-            <Globe data={data} theme={theme} />
+            <Globe data={data} />
           </Suspense>
         </GlobeBoundary>
       </div>
@@ -45,13 +44,12 @@ export default function App() {
       {/* Lets drags pass through to the globe; buttons turn clicks back on. */}
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-5 sm:p-8">
         <header className="flex items-center justify-between">
-          <h1 className="-mx-3 rounded-full bg-paper/85 px-3 py-1.5 text-xl font-semibold tracking-tight">Overhead</h1>
+          <h1 className="-mx-3 rounded-full bg-paper/95 px-3 py-1.5 text-xl font-semibold tracking-tight">Overhead</h1>
           <ThemeButton theme={theme} onToggle={toggleTheme} />
         </header>
 
-        <footer className="flex items-end justify-between gap-6">
+        <footer className="flex">
           <LiveStatus data={data} failed={failed} />
-          <AltitudeKey />
         </footer>
       </div>
     </main>

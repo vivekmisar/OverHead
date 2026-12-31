@@ -17,9 +17,9 @@ export function LiveStatus({ data, failed }) {
 
   if (!data) {
     return (
-      <p className="-m-3 rounded-2xl bg-paper/85 p-3 text-muted">
+      <p className="-m-3 rounded-2xl bg-paper/95 p-3 text-muted">
         {failed
-          ? "Can't reach the flight server. Trying again shortly."
+          ? "Flight data isn't available yet. Trying again shortly."
           : "Finding aircraft…"}
       </p>
     );
@@ -28,7 +28,7 @@ export function LiveStatus({ data, failed }) {
   const age = Math.max(0, now - data.receivedAt) + data.ageSeconds;
 
   return (
-    <div className="-m-3 rounded-2xl bg-paper/85 p-3">
+    <div className="-m-3 rounded-2xl bg-paper/95 p-3">
       <p className="text-4xl font-medium tracking-tight tabular-nums sm:text-5xl">
         {data.count.toLocaleString("en")}
       </p>

@@ -6,7 +6,7 @@ A flight-tracking application built on live aircraft data from the [OpenSky Netw
 
 ## Features
 
-- Interactive 3D globe with live aircraft, coloured by altitude
+- Interactive 3D globe with live aircraft
 - Real day and night shading, and light and dark themes
 - Live aircraft positions, refreshed every 90 seconds
 

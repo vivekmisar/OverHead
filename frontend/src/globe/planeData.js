@@ -8,9 +8,6 @@ import {
 // Stop guessing a plane's position after this long without a real one.
 export const MAX_GLIDE_SECONDS = 900;
 
-// Above this altitude every plane gets the "high" colour.
-const HIGH_ALTITUDE_METERS = 12_000;
-
 // A bigger jump than this (about 300 km) isn't worth smoothing over.
 const MAX_CORRECTION = 0.05;
 
@@ -33,7 +30,7 @@ export function buildPlanes({ rows, ageSeconds, receivedAt }, previous, now) {
   const planes = new Map();
 
   for (const row of rows) {
-    const [icao24, , longitude, latitude, altitude, speed, track, age] = row;
+    const [icao24, , longitude, latitude, , speed, track, age] = row;
 
     const plane = {
       start: toVector(latitude, longitude),
@@ -41,7 +38,6 @@ export function buildPlanes({ rows, ageSeconds, receivedAt }, previous, now) {
       // Without a known direction, stay put rather than drift north.
       angularSpeed: track === null ? 0 : (speed ?? 0) / EARTH_RADIUS_METERS,
       seenAt: receivedAt - ageSeconds - age,
-      altitude: Math.min(Math.max((altitude ?? 0) / HIGH_ALTITUDE_METERS, 0), 1),
       correction: [0, 0, 0],
     };
 

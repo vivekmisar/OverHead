@@ -22,7 +22,7 @@ function PlaneTicker() {
   return null;
 }
 
-export default function Globe({ data, theme }) {
+export default function Globe({ data }) {
   return (
     <Canvas
       flat
@@ -35,8 +35,8 @@ export default function Globe({ data, theme }) {
       style={{ touchAction: "none" }}
     >
       <CameraControls />
-      <Earth theme={theme} />
-      <Planes data={data} theme={theme} />
+      <Earth />
+      <Planes data={data} />
       <PlaneTicker />
     </Canvas>
   );

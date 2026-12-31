@@ -43,7 +43,6 @@ const update = (rows, receivedAt) => ({ rows, ageSeconds: 0, receivedAt });
 it("eases a plane from its guessed position to its real one", () => {
   const first = buildPlanes(update([row(0, 250, 90)], 0), null, 0);
   assert.deepEqual(first.get("80aaaa").correction, [0, 0, 0]);
-  assert.equal(first.get("80aaaa").altitude, 0.5);
 
   // It was guessed to have flown 25 km east, but hasn't moved.
   const second = buildPlanes(update([row(0, 250, 90)], 100), first, 100);

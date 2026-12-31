@@ -4,7 +4,7 @@ import { BufferGeometry, Color, Float32BufferAttribute, ShaderMaterial, Vector3 
 import { sunDirection, toVector } from "../lib/geo.js";
 import landRows from "./landDots.json";
 import { decodeLand } from "./landGrid.js";
-import { PALETTES } from "./palettes.js";
+import { COLORS } from "./colors.js";
 
 // Fades from day to night across the twilight zone.
 const daylight = /* glsl */ `
@@ -15,7 +15,7 @@ const daylight = /* glsl */ `
 
 function createOcean(sun) {
   return new ShaderMaterial({
-    uniforms: { uSun: sun, uDay: { value: new Color() }, uNight: { value: new Color() } },
+    uniforms: { uSun: sun, uDay: { value: new Color(COLORS.oceanDay) }, uNight: { value: new Color(COLORS.oceanNight) } },
     vertexShader: /* glsl */ `
       varying vec3 vNormal;
       void main() {
@@ -44,8 +44,8 @@ function createLand(sun) {
     depthWrite: false,
     uniforms: {
       uSun: sun,
-      uDay: { value: new Color() },
-      uNight: { value: new Color() },
+      uDay: { value: new Color(COLORS.landDay) },
+      uNight: { value: new Color(COLORS.landNight) },
       uHeight: { value: 1 },
     },
     vertexShader: /* glsl */ `
@@ -58,8 +58,8 @@ function createLand(sun) {
         vFacing = dot(normalize(cameraPosition - position), vNormal);
         gl_Position = projectionMatrix * view;
         // Dots keep their real size on the globe, so they grow with zoom.
-        float size = 0.0088 * projectionMatrix[1][1] * uHeight * 0.5 / -view.z;
-        gl_PointSize = max(size, 1.5);
+        float size = 0.0066 * projectionMatrix[1][1] * uHeight * 0.5 / -view.z;
+        gl_PointSize = max(size, 1.25);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -91,7 +91,7 @@ function createLandGeometry() {
   );
 }
 
-export function Earth({ theme }) {
+export function Earth() {
   const invalidate = useThree((state) => state.invalidate);
   const height = useThree((state) => state.size.height * state.viewport.dpr);
 
@@ -100,15 +100,6 @@ export function Earth({ theme }) {
   const ocean = useMemo(() => createOcean(sun), [sun]);
   const land = useMemo(() => createLand(sun), [sun]);
   const landGeometry = useMemo(createLandGeometry, []);
-
-  useEffect(() => {
-    const palette = PALETTES[theme];
-    ocean.uniforms.uDay.value.set(palette.oceanDay);
-    ocean.uniforms.uNight.value.set(palette.oceanNight);
-    land.uniforms.uDay.value.set(palette.landDay);
-    land.uniforms.uNight.value.set(palette.landNight);
-    invalidate();
-  }, [theme, ocean, land, invalidate]);
 
   useEffect(() => {
     land.uniforms.uHeight.value = height;

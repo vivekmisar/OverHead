@@ -7,8 +7,6 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
-  --color-low: var(--low);
-  --color-high: var(--high);
 }
 
 :root {
@@ -17,8 +15,6 @@
   --ink: #17262e;
   --muted: #56666e;
   --line: #d3d3cc;
-  --low: #d9480f;
-  --high: #a3104f;
 }
 
 :root[data-theme="dark"] {
@@ -27,8 +23,6 @@
   --ink: #e9eff2;
   --muted: #93a5af;
   --line: #24323b;
-  --low: #ffc46b;
-  --high: #ff6fa5;
 }
 
 html,
