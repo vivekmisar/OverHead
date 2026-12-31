@@ -37,12 +37,18 @@ function createMaterial() {
       uNow: { value: 0 },
       uCorrection: { value: 0 },
       uSize: { value: 0.01 },
+      uMinExtra: { value: 0 },
       uColor: { value: new Color(COLORS.plane) },
+      uSelectedColor: { value: new Color(COLORS.selectedPlane) },
+      uSelected: { value: -1 }, // position in the list, or -1 for none
+      uOpacity: { value: 1 }, // the others fade while one is selected
     },
     vertexShader: /* glsl */ `
-      uniform float uNow, uCorrection, uSize;
+      uniform float uNow, uCorrection, uSize, uMinExtra;
       attribute vec3 aStart, aHeading, aCorrection;
       attribute float aAngularSpeed, aSeenAt;
+      uniform int uSelected;
+      varying float vSelected;
 
       void main() {
         float elapsed = clamp(uNow - aSeenAt, 0.0, ${MAX_GLIDE_SECONDS.toFixed(1)});
@@ -56,14 +62,24 @@ function createMaterial() {
         vec3 right = normalize(cross(ahead, up));
         vec3 forward = cross(up, right);
 
-        vec3 world = up * 1.004 + (right * position.x + forward * position.y) * uSize;
+        bool selected = gl_InstanceID == uSelected;
+        vSelected = selected ? 1.0 : 0.0;
+
+        // The selected plane is bigger and sits just above the rest.
+        float size = selected ? max(uSize * 1.8, uSize + uMinExtra) : uSize;
+        float altitude = selected ? 1.006 : 1.004;
+        vec3 world = up * altitude + (right * position.x + forward * position.y) * size;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform vec3 uColor;
+      uniform vec3 uColor, uSelectedColor;
+      uniform float uOpacity;
+      varying float vSelected;
       void main() {
-        gl_FragColor = vec4(uColor, 1.0);
+        gl_FragColor = vSelected > 0.5
+          ? vec4(uSelectedColor, 1.0)
+          : vec4(uColor, uOpacity);
         #include <colorspace_fragment>
       }
     `,
@@ -92,10 +108,10 @@ function createGeometry(shape, planes) {
   return geometry;
 }
 
-export function Planes({ data }) {
+// `planes` is a ref shared with the camera, flight path and click handling.
+export function Planes({ data, planes, selectedId }) {
   const invalidate = useThree((state) => state.invalidate);
   const mesh = useRef(null);
-  const planes = useRef(null);
   const updatedAt = useRef(0);
   const shape = useMemo(createPlaneShape, []);
   const material = useMemo(createMaterial, []);
@@ -114,11 +130,20 @@ export function Planes({ data }) {
 
     // Free the old GPU memory once newer data replaces this.
     return () => geometry.dispose();
-  }, [data, shape, invalidate]);
+  }, [data, planes, shape, invalidate]);
+
+  // Runs after new data too, because a plane's place in the list changes.
+  useEffect(() => {
+    const ids = planes.current ? [...planes.current.keys()] : [];
+    const index = selectedId ? ids.indexOf(selectedId) : -1;
+    material.uniforms.uSelected.value = index;
+    material.uniforms.uOpacity.value = index >= 0 ? 0.45 : 1;
+    invalidate();
+  }, [data, selectedId, planes, material, invalidate]);
 
   useFrame(({ camera, size }) => {
     const now = clockSeconds();
-    const { uNow, uCorrection, uSize } = material.uniforms;
+    const { uNow, uCorrection, uSize, uMinExtra } = material.uniforms;
 
     const progress = Math.min((now - updatedAt.current) / CORRECTION_SECONDS, 1);
     uNow.value = now;
@@ -132,6 +157,7 @@ export function Planes({ data }) {
       (2 * Math.tan((camera.fov * Math.PI) / 360) * height) / size.height;
     const pixels = Math.max(0.4 * (1 / worldPerPixel) ** 0.45, 4);
     uSize.value = (pixels / 2) * worldPerPixel;
+    uMinExtra.value = 5 * worldPerPixel; // stays easy to spot when zoomed out
   });
 
   // Three.js can't tell that the shader moves planes, so it mustn't skip them.

@@ -1,7 +1,9 @@
 import { Canvas, useThree } from "@react-three/fiber";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { CameraControls } from "./CameraControls.jsx";
 import { Earth } from "./Earth.jsx";
+import { FlightPath } from "./FlightPath.jsx";
+import { PlanePicker } from "./PlanePicker.jsx";
 import { Planes } from "./Planes.jsx";
 
 // Frames are only drawn when something changes, which saves battery. Planes
@@ -22,7 +24,11 @@ function PlaneTicker() {
   return null;
 }
 
-export default function Globe({ data }) {
+export default function Globe({ data, selectedId, path, inset, onSelect }) {
+  // Every plane by ICAO24 code. Kept in a ref because the scene reads it many
+  // times a second. Planes fills it in, so Planes must come first below.
+  const planes = useRef(null);
+
   return (
     <Canvas
       flat
@@ -34,9 +40,11 @@ export default function Globe({ data }) {
       aria-label="Globe showing the live positions of aircraft"
       style={{ touchAction: "none" }}
     >
-      <CameraControls />
       <Earth />
-      <Planes data={data} />
+      <Planes data={data} planes={planes} selectedId={selectedId} />
+      <FlightPath path={path} planes={planes} selectedId={selectedId} />
+      <CameraControls planes={planes} selectedId={selectedId} inset={inset} />
+      <PlanePicker planes={planes} onSelect={onSelect} />
       <PlaneTicker />
     </Canvas>
   );

@@ -5,4 +5,6 @@ export const COLORS = {
   landDay: "#9dbbc6",
   landNight: "#48626e",
   plane: "#ff8f6b",
+  selectedPlane: "#ffffff",
+  path: "#ffd0bf",
 };
