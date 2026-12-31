@@ -1,26 +1,20 @@
-# Live Flight Tracker
+# Overhead
 
-A flight-tracking application built on live aircraft data from the [OpenSky Network](https://opensky-network.org/). It shows thousands of aircraft worldwide on an interactive globe.
+Every aircraft OpenSky can hear, on one globe.
 
-> **Status:** in development. The backend API and the live globe are complete; deployment comes next.
+Overhead is a live flight tracker. It takes positions from the [OpenSky Network](https://opensky-network.org/), usually several thousand aircraft at a time, and draws them on a 3D globe you can spin, search and filter. Pick a plane and it shows you where it's been.
 
-## Features
+![A selected Emirates flight on the globe, with its path from the Gulf and a panel showing altitude, speed and heading](docs/overhead.jpg)
 
-- Interactive 3D globe with live aircraft
-- Search by callsign or airline, with full keyboard support
-- Filter by country, airline, altitude and speed; the globe and the statistics update together
-- Click an aircraft to see its details and the path it has flown
-- Real day and night shading, and light and dark themes
-- Live aircraft positions, refreshed every 90 seconds
+> Runs locally for now. A public version is next on the list.
 
-The API also provides:
+## What it does
 
-- Search by callsign or ICAO24 code
-- Filters for country, altitude, speed and ground status
-- Flight path of an individual aircraft
-- Statistics: totals, averages, highest, fastest and aircraft per country
-- Keeps serving the last known data if OpenSky goes down
-- Rate limits per client, to protect the daily OpenSky credits
+- **Tracks the world.** Positions refresh every 90 seconds, and aircraft keep moving smoothly in between.
+- **Finds a flight.** Search by callsign or airline, mouse optional.
+- **Narrows things down.** Filter by country, airline, altitude or speed. The globe and the statistics follow along.
+- **Fills in the details.** Click an aircraft for its altitude, speed, heading and the path it has flown.
+- **Knows what time it is.** Night falls on the globe where it's actually night. Light and dark themes included.
 
 ## How it works
 
@@ -34,13 +28,30 @@ flowchart LR
     Cache --> API
 ```
 
-OpenSky allows 4,000 credits a day, and each worldwide request costs 4. Calling it for every visitor would use that up quickly, so the server fetches on its own timer and every client reads the same snapshot. The number of users does not affect the number of position requests.
+OpenSky gives each account 4,000 credits a day, and one look at the whole world costs 4. Asking on behalf of every visitor would burn through that before lunch. So the server asks once every 90 seconds, keeps the answer in memory, and everyone reads the same copy. One visitor or a thousand, the bill for positions is the same.
 
-Flight paths are fetched only when requested, from a separate credit allowance, and cached for 5 minutes.
+Flight paths have their own allowance. They're fetched only when someone opens an aircraft, then cached for 5 minutes.
 
-## Getting started
+If OpenSky goes quiet, Overhead keeps serving the last known positions and says how old they are.
 
-You need Node.js 22 (the version used in development) and a free OpenSky account with an API client, which you can create on your OpenSky account page.
+### Keeping it light
+
+- All aircraft are drawn in a single call. The GPU works out their movement between updates from speed and heading.
+- The globe gets a compact list of positions: about 160 KB per update instead of 310 KB, both compressed.
+- Search, filters and statistics run in the browser on that same list, so they're instant and cost no extra requests.
+- Frames are drawn only when something changes, and updates pause while the tab is hidden.
+
+## Built with
+
+| | |
+|---|---|
+| **Frontend** | React, Three.js with React Three Fiber, Tailwind CSS, Vite |
+| **Backend** | Node.js, Express 5, Zod, Helmet, express-rate-limit |
+| **Tests** | Node's built-in test runner, Supertest |
+
+## Run it yourself
+
+You'll need Node.js 22 and a free OpenSky account with an API client, which you can create on your OpenSky account page.
 
 ```bash
 git clone https://github.com/vivekmisar/Boeing.git
@@ -49,7 +60,7 @@ npm install
 npm install --prefix frontend
 ```
 
-Copy `.env.example` to `.env` and fill in your credentials:
+Copy `.env.example` to `.env` and fill it in:
 
 | Variable | Description |
 |---|---|
@@ -57,48 +68,37 @@ Copy `.env.example` to `.env` and fill in your credentials:
 | `OPENSKY_CLIENT_ID` | OpenSky API client ID |
 | `OPENSKY_CLIENT_SECRET` | OpenSky API client secret |
 
-Start the backend:
+Then start the two halves, each in its own terminal, and open http://localhost:5173:
 
 ```bash
-npm run dev    # restarts when files change
-npm start      # normal start
+npm run dev                      # backend
+npm run dev --prefix frontend    # frontend
 ```
 
-In a second terminal, start the frontend and open http://localhost:5173:
+Nothing showing up? `node scripts/test_api.js` checks your OpenSky credentials on their own.
 
-```bash
-npm run dev --prefix frontend
-```
-
-To check your OpenSky credentials on their own, run `node scripts/test_api.js`.
-
-## Tests
+### Tests
 
 ```bash
 npm test
 ```
 
-The tests use a fake OpenSky, so they need no credentials or network and spend no credits. They cover the endpoints, filters, polling, caching, rate limits and OpenSky failures.
-
-## How the globe stays fast
-
-- All aircraft are drawn in a single call, and the GPU works out their movement between updates from speed and heading.
-- The globe uses a compact list of positions: about 160 KB per update instead of 310 KB, both compressed.
-- Search, filters and statistics run in the browser on that list, so they respond at once and make no extra requests.
-- Frames are only drawn when something changes, and updates pause while the tab is hidden.
+The tests talk to a fake OpenSky, so they need no credentials or network and spend no credits. They cover the endpoints, filters, polling, caching, rate limits, globe geometry, and what happens when OpenSky has a bad day.
 
 ## API
 
-| Endpoint | Description |
+The backend stands on its own if you'd rather skip the globe.
+
+| Endpoint | Returns |
 |---|---|
 | `GET /api/health` | Server health and data freshness |
 | `GET /api/aircraft` | All tracked aircraft, with optional filters |
 | `GET /api/aircraft/positions` | Airborne aircraft in a compact format, used by the globe |
 | `GET /api/aircraft/:icao24` | One aircraft |
-| `GET /api/aircraft/:icao24/track` | Flight path of one aircraft |
-| `GET /api/stats` | Summary statistics |
+| `GET /api/aircraft/:icao24/track` | The path of one aircraft |
+| `GET /api/stats` | Totals, averages, records and aircraft per country |
 
-### Filters for `/api/aircraft`
+Filters for `/api/aircraft` can be combined, for example `/api/aircraft?country=India&onGround=false&minAltitude=10000`.
 
 | Parameter | Description |
 |---|---|
@@ -108,15 +108,10 @@ The tests use a fake OpenSky, so they need no credentials or network and spend n
 | `minAltitude`, `maxAltitude` | Metres |
 | `minSpeed`, `maxSpeed` | Metres per second |
 
-Filters can be combined:
+Responses include `ageSeconds`, the age of the data, and `stale`, which turns `true` after 3 minutes without an update.
 
-```
-GET /api/aircraft?country=India&onGround=false&minAltitude=10000
-```
-
-Responses include `ageSeconds`, the age of the data, and `stale`, which becomes `true` after 3 minutes without an update.
-
-### Errors
+<details>
+<summary>Errors and rate limits</summary>
 
 | Status | Meaning |
 |---|---|
@@ -125,21 +120,22 @@ Responses include `ageSeconds`, the age of the data, and `stale`, which becomes 
 | 429 | Too many requests; `Retry-After` says how long to wait |
 | 502, 503 | OpenSky is unavailable, or no data has loaded yet |
 
-### Rate limits
-
 | Requests | Limit per client IP |
 |---|---|
 | All endpoints except `/api/health` | 100 per minute |
 | Flight paths | 30 per 15 minutes |
 
-## Project structure
+</details>
+
+<details>
+<summary>Project structure</summary>
 
 ```
 frontend/src/
   globe/           3D globe, aircraft and camera
-  components/      Page elements
-  hooks/           Live data and theme
-  lib/             Globe geometry
+  components/      Search, panels and buttons
+  hooks/           Live data, selection and theme
+  lib/             Geometry, search, filters and formatting
 src/
   server.js        Starts the server and the polling
   app.js           Express app, middleware and error handling
@@ -150,26 +146,20 @@ src/
   middleware/      Rate limits
   validation/      Request validation
   errors/          Error types
-tests/             Automated tests
+tests/             Backend tests
 scripts/           Manual OpenSky check
 ```
 
-## Data limitations
+</details>
 
-OpenSky relies on volunteer-run receivers, so coverage varies by region. It doesn't provide routes, schedules or aircraft models. Airline names are worked out from callsigns, for larger airlines only. Callsign, altitude and other fields can be missing, and are returned as `null`.
+## What it can't tell you
 
-## Roadmap
+OpenSky listens through receivers run by volunteers, so busy regions look busy and oceans look suspiciously empty. It doesn't share routes, schedules or aircraft models, and Overhead doesn't guess them. Airline names are worked out from callsigns, for larger airlines only. "Country" means where an aircraft is registered, not where it is.
 
-- [x] OpenSky integration, polling and caching
-- [x] Search, filters, statistics and flight paths
-- [x] Rate limiting and automated tests
-- [x] Live globe
-- [x] Aircraft details and flight paths on the page
-- [x] Search, filters and statistics on the page
-- [ ] Deployment
+## Data
 
-## Tech stack
+Flight data comes from [The OpenSky Network](https://opensky-network.org), under its [terms of use](https://opensky-network.org/about/terms-of-use). If you run Overhead, those terms apply to you too.
 
-**Backend:** Node.js, Express 5, Zod, Helmet, express-rate-limit, Supertest
+> Matthias Schäfer, Martin Strohmeier, Vincent Lenders, Ivan Martinovic and Matthias Wilhelm. "Bringing Up OpenSky: A Large-scale ADS-B Sensor Network for Research". In *Proceedings of the 13th IEEE/ACM International Symposium on Information Processing in Sensor Networks (IPSN)*, pages 83-94, April 2014.
 
-**Frontend:** React, Vite, Three.js with React Three Fiber, Tailwind CSS
+Coastlines come from [Natural Earth](https://www.naturalearthdata.com/).
