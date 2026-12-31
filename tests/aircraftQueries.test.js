@@ -68,12 +68,13 @@ describe("toPositionRows", () => {
     velocityMetersPerSecond: 250,
     trueTrackDegrees: 90,
     timePosition: 995,
+    originCountry: "India",
     onGround: false,
   };
 
   it("returns values in field order with the position's age", () => {
     assert.deepEqual(toPositionRows([flying], 1000), [
-      ["80aaaa", "AIC101", 77, 20, 10000, 250, 90, 5],
+      ["80aaaa", "AIC101", 77, 20, 10000, 250, 90, 5, "India"],
     ]);
   });
 

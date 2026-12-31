@@ -43,6 +43,7 @@ export const POSITION_FIELDS = [
   "speedMetersPerSecond",
   "trackDegrees",
   "positionAgeSeconds",
+  "country",
 ];
 
 // Airborne aircraft as plain arrays in POSITION_FIELDS order. Leaving out
@@ -67,6 +68,7 @@ export function toPositionRows(aircraft, snapshotTime) {
       a.velocityMetersPerSecond,
       a.trueTrackDegrees,
       age,
+      a.originCountry,
     ]);
   }
 
