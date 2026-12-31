@@ -1,7 +1,7 @@
 // The land on the globe is drawn as evenly spaced dots, in rows of latitude.
 // The build script and the app share this grid, so the data file only has to
 // say which dots in each row are land.
-export const STEP_DEGREES = 1;
+export const STEP_DEGREES = 0.75;
 export const ROW_COUNT = 180 / STEP_DEGREES;
 
 export function rowLatitude(row) {
