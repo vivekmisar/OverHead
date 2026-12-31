@@ -11,6 +11,7 @@ Overhead is a live flight tracker. It takes positions from the [OpenSky Network]
 ## What it does
 
 - **Tracks the world.** Positions refresh every 90 seconds, and aircraft keep moving smoothly in between.
+- **Goes right down.** Zoom from the whole planet to about 8 km up, close enough to watch a plane actually fly. The dots get finer as you go.
 - **Finds a flight.** Search by callsign or airline, mouse optional.
 - **Narrows things down.** Filter by country, airline, altitude or speed. The globe and the statistics follow along.
 - **Fills in the details.** Click an aircraft for its altitude, speed, heading and the path it has flown.
@@ -39,7 +40,8 @@ If OpenSky goes quiet, Overhead keeps serving the last known positions and says 
 - All aircraft are drawn in a single call. The GPU works out their movement between updates from speed and heading.
 - The globe gets a compact list of positions: about 160 KB per update instead of 310 KB, both compressed.
 - Search, filters and statistics run in the browser on that same list, so they're instant and cost no extra requests.
-- Frames are drawn only when something changes, and updates pause while the tab is hidden.
+- Finer land dots are worked out only for the area in view, from a coastline file that downloads the first time you zoom in.
+- Frames are drawn only as often as the zoom needs, and updates pause while the tab is hidden.
 
 ## Built with
 
