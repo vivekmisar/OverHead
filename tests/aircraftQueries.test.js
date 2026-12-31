@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { computeStats, filterAircraft } from "../src/services/aircraftQueries.js";
+import {
+  computeStats,
+  filterAircraft,
+  toPositionRows,
+} from "../src/services/aircraftQueries.js";
 
 const plane = (icao24, callsign, originCountry, altitude, onGround, speed) => ({
   icao24,
@@ -50,6 +54,48 @@ describe("filterAircraft", () => {
 
   it("combines filters", () => {
     assert.deepEqual(ids({ country: "India", onGround: false }), ["80aaaa"]);
+  });
+});
+
+describe("toPositionRows", () => {
+  const flying = {
+    icao24: "80aaaa",
+    callsign: "AIC101",
+    longitude: 77,
+    latitude: 20,
+    barometricAltitudeMeters: 10000,
+    geometricAltitudeMeters: 10200,
+    velocityMetersPerSecond: 250,
+    trueTrackDegrees: 90,
+    timePosition: 995,
+    onGround: false,
+  };
+
+  it("returns values in field order with the position's age", () => {
+    assert.deepEqual(toPositionRows([flying], 1000), [
+      ["80aaaa", "AIC101", 77, 20, 10000, 250, 90, 5],
+    ]);
+  });
+
+  it("falls back to geometric altitude", () => {
+    const rows = toPositionRows(
+      [{ ...flying, barometricAltitudeMeters: null }],
+      1000
+    );
+    assert.equal(rows[0][4], 10200);
+  });
+
+  it("leaves out aircraft that can't be drawn", () => {
+    const rows = toPositionRows(
+      [
+        { ...flying, onGround: true },
+        { ...flying, latitude: null },
+        { ...flying, timePosition: null },
+        { ...flying, timePosition: 399 },
+      ],
+      1000
+    );
+    assert.deepEqual(rows, []);
   });
 });
 

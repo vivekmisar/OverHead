@@ -109,6 +109,16 @@ describe("with data", () => {
     assert.equal((await get("/api/aircraft/80cccc")).status, 404);
   });
 
+  it("returns compact positions of airborne aircraft", async () => {
+    const res = await get("/api/aircraft/positions");
+
+    assert.equal(res.status, 200);
+    assert.equal(res.body.count, 1);
+    assert.equal(res.body.rows[0][0], "80aaaa");
+    assert.equal(res.body.rows[0].length, res.body.fields.length);
+    assert.ok(res.body.nextUpdateSeconds >= 10);
+  });
+
   it("returns stats", async () => {
     const res = await get("/api/stats");
 

@@ -1,6 +1,11 @@
 import { HttpError } from "../errors/HttpError.js";
 import { UpstreamError } from "../errors/UpstreamError.js";
-import { computeStats, filterAircraft } from "../services/aircraftQueries.js";
+import {
+  computeStats,
+  filterAircraft,
+  POSITION_FIELDS,
+  toPositionRows,
+} from "../services/aircraftQueries.js";
 import { getSnapshot } from "../services/aircraftStore.js";
 import { getCachedTrack } from "../services/trackCache.js";
 import {
@@ -38,6 +43,23 @@ export function listAircraft(req, res) {
   const matches = filterAircraft(aircraft, filters);
 
   res.json({ ...meta, total, count: matches.length, aircraft: matches });
+}
+
+// GET /api/aircraft/positions
+export function listPositions(req, res) {
+  const snapshot = requireSnapshot();
+  const { queriedAt, ageSeconds, stale, nextUpdateSeconds } = snapshot;
+  const rows = toPositionRows(snapshot.aircraft, snapshot.time);
+
+  res.json({
+    queriedAt,
+    ageSeconds,
+    stale,
+    nextUpdateSeconds,
+    count: rows.length,
+    fields: POSITION_FIELDS,
+    rows,
+  });
 }
 
 // GET /api/aircraft/:icao24

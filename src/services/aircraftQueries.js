@@ -31,6 +31,48 @@ export function filterAircraft(aircraft, filters) {
   );
 }
 
+// Older positions are too far from the truth to draw.
+const MAX_POSITION_AGE_SECONDS = 600;
+
+export const POSITION_FIELDS = [
+  "icao24",
+  "callsign",
+  "longitude",
+  "latitude",
+  "altitudeMeters",
+  "speedMetersPerSecond",
+  "trackDegrees",
+  "positionAgeSeconds",
+];
+
+// Airborne aircraft as plain arrays in POSITION_FIELDS order. Leaving out
+// the repeated field names makes the list far smaller for phones.
+export function toPositionRows(aircraft, snapshotTime) {
+  const rows = [];
+
+  for (const a of aircraft) {
+    if (a.onGround !== false) continue;
+    if (a.latitude === null || a.longitude === null) continue;
+    if (a.timePosition === null) continue;
+
+    const age = Math.max(0, snapshotTime - a.timePosition);
+    if (age > MAX_POSITION_AGE_SECONDS) continue;
+
+    rows.push([
+      a.icao24,
+      a.callsign,
+      a.longitude,
+      a.latitude,
+      a.barometricAltitudeMeters ?? a.geometricAltitudeMeters,
+      a.velocityMetersPerSecond,
+      a.trueTrackDegrees,
+      age,
+    ]);
+  }
+
+  return rows;
+}
+
 // Average and highest value of one field, ignoring aircraft without it.
 function summarize(aircraft, field) {
   const known = aircraft.filter((a) => a[field] !== null);

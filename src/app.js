@@ -1,4 +1,5 @@
 import express from "express";
+import compression from "compression";
 import cors from "cors";
 import helmet from "helmet";
 import aircraftRoutes from "./routes/aircraftRoutes.js";
@@ -16,6 +17,9 @@ app.use(helmet());
 // Development configuration.
 // We will restrict this to our frontend origin before production.
 app.use(cors());
+
+// Aircraft lists are large and repetitive, so they shrink a lot.
+app.use(compression());
 
 // Parse incoming JSON request bodies
 app.use(express.json({ limit: "100kb" }));

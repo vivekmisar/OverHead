@@ -45,5 +45,11 @@ export function getSnapshot() {
     ...snapshot,
     ageSeconds: Math.round(ageMs / 1000),
     stale: ageMs > STALE_AFTER_MS,
+    // When a client should ask again. Never 0, so late updates don't
+    // make every client retry in a tight loop.
+    nextUpdateSeconds: Math.max(
+      10,
+      Math.ceil((POLL_INTERVAL_MS - ageMs) / 1000) + 5
+    ),
   };
 }
