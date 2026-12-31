@@ -1,0 +1,44 @@
+@import "tailwindcss";
+@import "@fontsource-variable/hanken-grotesk";
+
+@theme {
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-low: var(--low);
+  --color-high: var(--high);
+}
+
+:root {
+  color-scheme: light;
+  --paper: #f3f1ec;
+  --ink: #17262e;
+  --muted: #56666e;
+  --line: #d3d3cc;
+  --low: #d9480f;
+  --high: #a3104f;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0a1015;
+  --ink: #e9eff2;
+  --muted: #93a5af;
+  --line: #24323b;
+  --low: #ffc46b;
+  --high: #ff6fa5;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
