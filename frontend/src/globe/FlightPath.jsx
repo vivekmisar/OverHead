@@ -7,9 +7,10 @@ import { clockSeconds } from "../lib/clock.js";
 import { curvePath, toVector } from "../lib/geo.js";
 import { COLORS } from "./colors.js";
 import { positionAt } from "./planeData.js";
+import { planeLift } from "./view.js";
 
 const DRAW_SECONDS = 1.2;
-const ALTITUDE = 1.003; // above the land, below the planes
+const HEIGHT = 0.75; // above the land, below the planes
 
 // Draws the route flown so far, ending at the plane itself.
 export function FlightPath({ path, planes, selectedId }) {
@@ -41,9 +42,7 @@ export function FlightPath({ path, planes, selectedId }) {
     points.push(positionAt(plane, clockSeconds()));
 
     const geometry = new LineGeometry();
-    geometry.setPositions(
-      curvePath(points).flatMap((p) => p.map((value) => value * ALTITUDE))
-    );
+    geometry.setPositions(curvePath(points).flat());
     geometry.userData.segments = geometry.instanceCount;
     geometry.instanceCount = 0;
 
@@ -55,16 +54,16 @@ export function FlightPath({ path, planes, selectedId }) {
     return () => geometry.dispose();
   }, [path, selectedId, planes, line, invalidate]);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const plane = planes.current?.get(selectedId);
     if (!line.visible || !plane) return;
 
     // Keep the end of the line attached to the moving plane.
     const now = clockSeconds();
     const { data } = line.geometry.attributes.instanceEnd;
-    const end = positionAt(plane, now).map((value) => value * ALTITUDE);
-    data.array.set(end, data.array.length - 3);
+    data.array.set(positionAt(plane, now), data.array.length - 3);
     data.needsUpdate = true;
+    line.scale.setScalar(1 + planeLift(camera) * HEIGHT);
 
     const instant = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const progress = instant

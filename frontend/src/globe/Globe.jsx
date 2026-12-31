@@ -5,21 +5,35 @@ import { Earth } from "./Earth.jsx";
 import { FlightPath } from "./FlightPath.jsx";
 import { PlanePicker } from "./PlanePicker.jsx";
 import { Planes } from "./Planes.jsx";
+import { groundPerPixel } from "./view.js";
+import { EARTH_RADIUS_METERS } from "../lib/geo.js";
 
-// Frames are only drawn when something changes, which saves battery. Planes
-// move slowly on screen, so a few frames a second is enough for them.
+const AIRLINER_SPEED = 250 / EARTH_RADIUS_METERS;
+
+// Frames are only drawn when something changes, which saves battery. Seen
+// from far away planes hardly move, so two frames a second are plenty. Closer
+// in, there are enough frames for a plane to move a tenth of a pixel in each.
 function PlaneTicker() {
-  const { camera, invalidate } = useThree();
+  const { camera, get, invalidate } = useThree();
 
   useEffect(() => {
-    let tick = 0;
-    const timer = setInterval(() => {
-      tick += 1;
-      const zoomedIn = camera.position.length() < 2;
-      if (!document.hidden && (zoomedIn || tick % 10 === 0)) invalidate();
-    }, 50);
-    return () => clearInterval(timer);
-  }, [camera, invalidate]);
+    let timer = 0;
+    let frame = 0;
+
+    function tick() {
+      if (!document.hidden) invalidate();
+      const rate = (10 * AIRLINER_SPEED) / groundPerPixel(camera, get().size);
+
+      if (rate >= 30) frame = requestAnimationFrame(tick);
+      else timer = setTimeout(tick, 1000 / Math.max(rate, 2));
+    }
+
+    tick();
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [camera, get, invalidate]);
 
   return null;
 }

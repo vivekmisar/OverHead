@@ -10,9 +10,10 @@ import {
 } from "three";
 import { COLORS } from "./colors.js";
 import { clockSeconds } from "../lib/clock.js";
-import { buildPlanes, MAX_GLIDE_SECONDS } from "./planeData.js";
+import { buildPlanes, correctionLeft, MAX_GLIDE_SECONDS } from "./planeData.js";
+import { groundPerPixel, planeLift } from "./view.js";
 
-const CORRECTION_SECONDS = 2.5;
+const LARGEST_PIXELS = 32;
 
 // Right half of a plane seen from above, nose up. The left half is mirrored.
 const OUTLINE = [
@@ -39,13 +40,14 @@ function createMaterial() {
       uCorrection: { value: 0 },
       uSize: { value: 0.01 },
       uMinExtra: { value: 0 },
+      uLift: { value: 0 },
       uColor: { value: new Color(COLORS.plane) },
       uSelectedColor: { value: new Color(COLORS.selectedPlane) },
       uSelected: { value: -1 }, // position in the list, or -1 for none
       uOpacity: { value: 1 }, // the others fade while one is selected
     },
     vertexShader: /* glsl */ `
-      uniform float uNow, uCorrection, uSize, uMinExtra;
+      uniform float uNow, uCorrection, uSize, uMinExtra, uLift;
       attribute vec3 aStart, aHeading, aCorrection;
       attribute float aAngularSpeed, aSeenAt;
       uniform int uSelected;
@@ -55,11 +57,13 @@ function createMaterial() {
         float elapsed = clamp(uNow - aSeenAt, 0.0, ${MAX_GLIDE_SECONDS.toFixed(1)});
         float angle = aAngularSpeed * elapsed;
 
-        // Follow the curve of the globe, easing out any earlier error.
-        vec3 up = normalize(
-          aStart * cos(angle) + aHeading * sin(angle) + aCorrection * uCorrection
-        );
-        vec3 ahead = aHeading * cos(angle) - aStart * sin(angle);
+        // Follow the curve of the globe, easing out any earlier error. The
+        // angle is tiny, and this is steadier than the GPU's own sin and cos.
+        float sine = angle - angle * angle * angle / 6.0;
+        float drop = angle * angle / 2.0; // 1 - cosine
+        vec3 moved = aHeading * sine - aStart * drop + aCorrection * uCorrection;
+        vec3 up = normalize(aStart + moved);
+        vec3 ahead = aHeading * (1.0 - drop) - aStart * sine;
         vec3 right = normalize(cross(ahead, up));
         vec3 forward = cross(up, right);
 
@@ -68,9 +72,12 @@ function createMaterial() {
 
         // The selected plane is bigger and sits just above the rest.
         float size = selected ? max(uSize * 1.8, uSize + uMinExtra) : uSize;
-        float altitude = selected ? 1.006 : 1.004;
-        vec3 world = up * altitude + (right * position.x + forward * position.y) * size;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
+        float lift = selected ? uLift * 1.5 : uLift;
+
+        // Measured from the camera, so planes don't shake up close.
+        vec3 offset = (aStart - cameraPosition) + moved + up * lift
+          + (right * position.x + forward * position.y) * size;
+        gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * offset, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -144,21 +151,18 @@ export function Planes({ aircraft, planes, selectedId }) {
 
   useFrame(({ camera, size }) => {
     const now = clockSeconds();
-    const { uNow, uCorrection, uSize, uMinExtra } = material.uniforms;
+    const { uNow, uCorrection, uSize, uMinExtra, uLift } = material.uniforms;
 
-    const progress = Math.min((now - updatedAt.current) / CORRECTION_SECONDS, 1);
     uNow.value = now;
-    uCorrection.value = (1 - progress) ** 3;
-    if (progress < 1) invalidate();
+    uCorrection.value = correctionLeft(now - updatedAt.current);
+    uLift.value = planeLift(camera);
 
     // Icons grow with the globe, but more slowly, so busy areas open up as
-    // you zoom in: about 4 pixels on a phone, up to 19 at the closest zoom.
-    const height = camera.position.length() - 1;
-    const worldPerPixel =
-      (2 * Math.tan((camera.fov * Math.PI) / 360) * height) / size.height;
-    const pixels = Math.max(0.4 * (1 / worldPerPixel) ** 0.45, 4);
-    uSize.value = (pixels / 2) * worldPerPixel;
-    uMinExtra.value = 5 * worldPerPixel; // stays easy to spot when zoomed out
+    // you zoom in: from about 4 pixels up to a comfortable maximum.
+    const ground = groundPerPixel(camera, size);
+    const pixels = Math.min(Math.max(0.4 * ground ** -0.45, 4), LARGEST_PIXELS);
+    uSize.value = (pixels / 2) * ground;
+    uMinExtra.value = 5 * ground; // stays easy to spot when zoomed out
   });
 
   // Three.js can't tell that the shader moves planes, so it mustn't skip them.
