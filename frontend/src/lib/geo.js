@@ -15,6 +15,11 @@ export function toVector(latitude, longitude) {
   ];
 }
 
+export function toLatLon([x, y, z]) {
+  const latitude = Math.asin(Math.min(Math.max(y / Math.hypot(x, y, z), -1), 1));
+  return [(latitude * 180) / Math.PI, (Math.atan2(-z, x) * 180) / Math.PI];
+}
+
 // The direction of travel, as a vector lying flat on the globe's surface.
 // Track is measured clockwise from north, as OpenSky reports it.
 export function toHeading(latitude, longitude, trackDegrees) {
@@ -56,7 +61,7 @@ export function interpolate(a, b, amount) {
 
 // Adds points between distant waypoints, so the line follows the curve of
 // the globe instead of cutting through it.
-export function curvePath(points, maxAngle = 0.02) {
+export function curvePath(points, maxAngle = 0.004) {
   const curve = [points[0]];
 
   for (let i = 1; i < points.length; i += 1) {
